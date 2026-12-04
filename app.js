@@ -166,11 +166,33 @@
       '  [' + location.search.length + ' Zeichen, Team-Einträge: ' + (Q.t ? Q.t.split('~').length : 0) + ']');
 
   // ---------- Musik
+  // url darf ein Name oder eine Liste sein: ['musik.ogg', 'musik.mp3'] -> die erste, die der Browser abspielen kann
   safe('musik', function () {
-    if (!(C.music && C.music.url)) return;
+    var urls = C.music && C.music.url;
+    if (!urls) { dbg('Musik: keine eingetragen'); return; }
+    if (typeof urls === 'string') urls = [urls];
     music = $('music');
-    music.src = C.music.url; setVol();
-    var p = music.play(); if (p && p['catch']) p['catch'](function () {});
+    var idx = 0, playing = false;
+    function load() {
+      if (idx >= urls.length) { dbg('Musik: keine Datei abspielbar - Name/Gross-Kleinschreibung pruefen oder OGG nehmen'); return; }
+      music.src = urls[idx]; setVol();
+      dbg('Musik: lade ' + urls[idx] + ' (Lautstaerke ' + Math.round(music.volume * 100) + ' %)');
+      tryPlay();
+    }
+    function tryPlay() {
+      if (playing) return;
+      try {
+        var p = music.play();
+        if (p && p.then) p.then(function () {}, function (e) { dbg('Musik: blockiert (' + (e && e.name || e) + ') - neuer Versuch …'); });
+      } catch (e) { dbg('Musik: ' + e.message); }
+    }
+    music.addEventListener('playing', function () { playing = true; dbg('Musik: spielt (' + urls[idx] + ', ' + Math.round(music.volume * 100) + ' %)'); });
+    music.addEventListener('error', function () { dbg('Musik: Fehler bei ' + urls[idx] + ' (Datei fehlt oder Format nicht unterstuetzt)'); idx++; load(); });
+    // Autoplay-Sperre: immer wieder versuchen, ausserdem beim ersten Klick/Tastendruck
+    setInterval(tryPlay, 1500);
+    document.addEventListener('mousedown', tryPlay);
+    document.addEventListener('keydown', tryPlay);
+    load();
   });
 
   // ---------- Vorschau im Browser (?demo=1): spielt einen Ladevorgang durch

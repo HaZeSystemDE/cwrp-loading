@@ -22,7 +22,7 @@ window.LOADING_CONFIG = {
   ],
 
   // Hintergrundmusik (direkter Link zu einer MP3/OGG, leer = keine). Lautstaerke 0-1, wird mit der Gmod-Lautstaerke verrechnet.
-  music: { url: 'hier_ist_alles_super.ogg', volume: 0.35 },
+  music: { url: ['hier_ist_alles_super.ogg', 'hier_ist_alles_super.mp3'], volume: 0.35 },
 
   // Diagnose-Kasten rechts (zeigt Link-Daten und Gmod-Meldungen). Wenn alles laeuft: false
   debug: true,

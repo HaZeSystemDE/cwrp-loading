@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Verbinde …</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css?v=3">
+<!-- Schrift laedt nebenbei (blockiert die Seite nicht); bis dahin Ersatzschrift -->
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<script>
+  // Fehler sichtbar machen (unten links, klein), damit man sie auf Screenshots sieht
+  window.onerror = function (msg, src, line) {
+    var e = document.getElementById('err');
+    if (e) e.textContent += (src ? src.replace(/^.*\//, '') : '?') + ':' + line + ' ' + msg + '   ';
+  };
+</script>
+</head>
+<body>
+<div id="bg"></div>
+<div id="scan"></div>
+<div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+
+<header>
+  <div class="brand">
+    <div class="b1" id="brand">MILLENNIUM GAMING</div>
+    <div class="b2" id="server">Clone Wars Roleplay</div>
+  </div>
+  <div class="info">
+    <div class="chip"><span class="k">MAP</span><span class="v" id="map">-</span></div>
+    <div class="chip"><span class="k">SPIELER</span><span class="v" id="players">-</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="holo">
+    <canvas id="helmet" width="520" height="520"></canvas>
+    <div class="projector">
+      <div class="beam"></div>
+      <div class="pad"><i></i><i></i><i></i></div>
+    </div>
+  </section>
+
+  <section class="load">
+    <div class="loadhead">
+      <span class="title">VERBINDUNG ZUR REPUBLIK</span>
+      <span class="pct" id="pct">0 %</span>
+    </div>
+    <div class="bar" id="bar"><div class="fill" id="fill"><div class="glint"></div></div><div class="ticks"></div></div>
+    <div class="status"><span class="dot"></span><span id="status">Warte auf Server …</span></div>
+    <div class="file" id="file">&nbsp;</div>
+  </section>
+
+  <section class="team" id="teamwrap" hidden>
+    <div class="teamhead"><span id="teamtitle">TEAM</span><span class="line"></span></div>
+    <div class="cards" id="team"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="tiplabel">HINWEIS</div>
+  <div class="tip" id="tip">&nbsp;</div>
+</footer>
+
+<div id="err"></div>
+<audio id="music" loop preload="auto"></audio>
+<!-- ?v= bei jeder Aenderung hochzaehlen, sonst nimmt Gmod alte Dateien aus dem Cache -->
+<script src="config.js?v=3"></script>
+<script src="helmet.js?v=3"></script>
+<script src="app.js?v=3"></script>
+</body>
+</html>

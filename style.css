@@ -1,0 +1,83 @@
+/* CW:RP Ladebildschirm - Republik-Holo */
+:root{--holo:#4fc3ff;--holo2:#9be3ff;--txt:#cfe9ff;--mut:#7fa6c4;--bg:#02070d;--line:rgba(110,200,255,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:'Teko',Impact,sans-serif;user-select:none}
+
+/* Hintergrund: tiefes Blau mit Lichtkegel, Raster, Scanlinien */
+#bg{position:fixed;top:0;right:0;bottom:0;left:0;background:
+  radial-gradient(ellipse 60% 55% at 50% 42%,rgba(40,120,190,.20),transparent 70%),
+  radial-gradient(ellipse 120% 80% at 50% 120%,rgba(20,80,140,.25),transparent 60%),
+  linear-gradient(rgba(79,195,255,.035) 1px,transparent 1px) 0 0/48px 48px,
+  linear-gradient(90deg,rgba(79,195,255,.035) 1px,transparent 1px) 0 0/48px 48px,
+  var(--bg)}
+#scan{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;background:repeating-linear-gradient(rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+#scan::after{content:"";position:absolute;left:0;right:0;height:140px;background:linear-gradient(transparent,rgba(79,195,255,.06),transparent);animation:sweep 6s linear infinite}
+@keyframes sweep{from{top:-140px}to{top:100%}}
+.corner{position:fixed;width:46px;height:46px;border:2px solid var(--holo);opacity:.7}
+.corner.tl{left:22px;top:22px;border-right:0;border-bottom:0}.corner.tr{right:22px;top:22px;border-left:0;border-bottom:0}
+.corner.bl{left:22px;bottom:22px;border-right:0;border-top:0}.corner.br{right:22px;bottom:22px;border-left:0;border-top:0}
+
+/* Kopfzeile */
+header{position:fixed;top:40px;left:60px;right:60px;display:flex;justify-content:space-between;align-items:flex-start;z-index:2}
+.brand .b1{font-family:'Share Tech Mono',monospace;font-size:14px;letter-spacing:5px;color:var(--holo)}
+.brand .b2{font-size:46px;line-height:1;letter-spacing:3px;text-transform:uppercase;text-shadow:0 0 18px rgba(79,195,255,.35)}
+.info{display:flex;gap:12px}
+.chip{border:1px solid var(--line);background:rgba(4,14,26,.6);padding:6px 14px 2px;display:flex;flex-direction:column;align-items:flex-end;min-width:120px}
+.chip .k{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:3px;color:var(--mut)}
+.chip .v{font-size:26px;line-height:1.1;letter-spacing:1px}
+
+/* Mitte: Hologramm */
+main{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:80px}
+.holo{position:relative;width:420px;height:400px;margin-top:-20px}
+#helmet{position:absolute;left:50%;top:0;width:420px;height:420px;transform:translateX(-50%);z-index:2}
+.projector{position:absolute;left:50%;bottom:-36px;transform:translateX(-50%);width:300px;height:120px;z-index:1}
+.beam{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);width:260px;height:300px;
+  background:linear-gradient(to top,rgba(79,195,255,.22),rgba(79,195,255,.04) 70%,transparent);
+  clip-path:polygon(38% 100%,62% 100%,100% 0,0 0);filter:blur(2px);animation:beam 3.2s ease-in-out infinite}
+@keyframes beam{0%,100%{opacity:.75}50%{opacity:1}}
+.pad{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:240px;height:60px}
+.pad i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px solid var(--holo);box-shadow:0 0 18px rgba(79,195,255,.6),inset 0 0 14px rgba(79,195,255,.35)}
+.pad i:nth-child(1){width:240px;height:56px;opacity:.55}
+.pad i:nth-child(2){width:170px;height:38px;opacity:.8;animation:pulse 2s ease-in-out infinite}
+.pad i:nth-child(3){width:90px;height:18px;background:rgba(79,195,255,.45)}
+@keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+
+/* Fortschritt */
+.load{width:min(760px,80vw);margin-top:56px;z-index:3}
+.loadhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.loadhead .title{font-size:22px;letter-spacing:6px;color:var(--holo2)}
+.loadhead .pct{font-family:'Share Tech Mono',monospace;font-size:24px;color:var(--txt)}
+.bar{position:relative;height:16px;border:1px solid rgba(79,195,255,.55);background:rgba(4,14,26,.8);box-shadow:0 0 18px rgba(79,195,255,.15) inset}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(79,195,255,.35),var(--holo));box-shadow:0 0 16px rgba(79,195,255,.7);overflow:hidden}
+.bar .fill .glint{position:absolute;top:0;bottom:0;width:120px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:glint 1.8s linear infinite}
+@keyframes glint{from{left:-120px}to{left:100%}}
+.bar .ticks{position:absolute;top:0;right:0;bottom:0;left:0;background:repeating-linear-gradient(90deg,transparent 0 18px,rgba(2,7,13,.9) 18px 21px)}
+.status{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:22px;letter-spacing:1px}
+.status .dot{width:9px;height:9px;background:var(--holo);box-shadow:0 0 10px var(--holo);animation:pulse 1s ease-in-out infinite}
+.file{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Team (klein, wie die Defcon-Anzeige) */
+.team{width:min(980px,90vw);margin-top:26px;z-index:3}
+.teamhead{display:flex;align-items:center;gap:12px;font-size:18px;letter-spacing:6px;color:var(--holo);margin-bottom:8px}
+.teamhead .line{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.cards{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.card{position:relative;display:flex;align-items:center;gap:10px;min-width:190px;max-width:240px;padding:7px 12px 6px 9px;
+  background:linear-gradient(90deg,rgba(6,20,36,.92),rgba(4,12,22,.75));border:1px solid var(--line);border-left:4px solid var(--c,var(--holo));
+  box-shadow:0 0 14px rgba(0,0,0,.4)}
+@keyframes cardin{to{opacity:1;transform:none}}
+.card::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:repeating-linear-gradient(rgba(255,255,255,.02) 0 1px,transparent 1px 3px);pointer-events:none}
+.card .av{width:38px;height:38px;flex:none;border:1px solid var(--c,var(--holo));background:rgba(79,195,255,.08) center/cover no-repeat;
+  display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--c,var(--holo));filter:saturate(.85)}
+.card .nm{font-size:21px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.card .rl{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--c,var(--holo));text-transform:uppercase;margin-top:2px;white-space:nowrap}
+
+/* Tipps */
+footer{position:fixed;left:60px;right:60px;bottom:44px;display:flex;align-items:center;gap:16px;z-index:2}
+.tiplabel{font-family:'Share Tech Mono',monospace;font-size:12px;letter-spacing:4px;color:var(--bg);background:var(--holo);padding:3px 10px}
+.tip{font-size:24px;letter-spacing:.5px;transition:opacity .5s,transform .5s}
+.tip.out{opacity:0;transform:translateY(6px)}
+
+#dbg{position:fixed;right:10px;top:110px;max-width:46vw;white-space:pre-wrap;word-break:break-all;font:11px/1.35 monospace;color:#ffd27a;background:rgba(0,0,0,.75);border:1px solid #806020;padding:6px 8px;z-index:9;pointer-events:none}
+#err{position:fixed;left:4px;bottom:2px;font:11px monospace;color:#ff6b6b;z-index:9;pointer-events:none}
+
+@media (max-height:760px){.holo{transform:scale(.8);margin-top:-60px}.load{margin-top:20px}}

@@ -10,15 +10,6 @@ Dieser Ordner gehört **nicht** in `garrysmod/addons` – er wird ins Web hochge
 | `app.js` | Fortschritt, Ladeschritte, Team-Karten, Tipps, Musik |
 | `config.js` | **Hier anpassen:** Name, Farbe, Tipps, Musik-Link |
 
-## Hochladen
-**GitHub Pages**
-1. Auf github.com ein neues öffentliches Repository anlegen, z. B. `cwrp-loading`.
-2. Die Dateien dieses Ordners hochladen ("Add file → Upload files").
-3. Settings → Pages → Source "Deploy from a branch", Branch `main`, Ordner `/ (root)` → Save.
-4. Nach etwa einer Minute ist die Seite erreichbar unter `https://<github-name>.github.io/cwrp-loading/`.
-
-**Eigener Webspace:** Dateien per FTP in einen Ordner laden, z. B. `https://deine-domain.de/loading/`.
-
 Danach den Link ingame unter **F4 → Verwaltung → Ladebildschirm** eintragen (Addon `sk_loading`).
 
 ## Testen im Browser

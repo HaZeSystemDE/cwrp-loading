@@ -186,17 +186,35 @@
   var YTERR = { 2: 'ungueltiger Link', 5: 'Video laesst sich im Browser von Gmod nicht abspielen', 100: 'Video nicht gefunden oder privat',
     101: 'Einbetten vom Ersteller verboten', 150: 'Einbetten vom Ersteller verboten', 153: 'YouTube verlangt eine Herkunftsangabe (Seite per https aufrufen)' };
   function playYouTube(info, onFail) {
-    var failed = false, ok = false;
-    function fail(why) { if (failed || ok) return; failed = true; dbg('Musik (YouTube): ' + why + (onFail ? ' - nehme Ersatz-Datei' : '')); if (onFail) onFail(); }
+    var failed = false, ok = false, stuckSince = 0, lastT = -1, sameFor = 0;
+    function fail(why, force) {
+      if (failed || (ok && !force)) return;
+      failed = true;
+      dbg('Musik (YouTube): ' + why + (onFail ? ' - nehme Ersatz-Datei' : ''));
+      try { if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo(); } catch (x) {}   // nicht doppelt spielen
+      if (onFail) onFail();
+    }
     var box = document.createElement('div');
     box.id = 'ytmusic';
-    // mind. 200x200 (sonst spielt YouTube nicht), aber unsichtbar
-    box.style.cssText = 'position:fixed;left:-400px;top:0;width:200px;height:200px;opacity:0;pointer-events:none';
+    // mind. 200x200 (sonst spielt YouTube nicht); IM Bild, aber hinter allem und fast durchsichtig -
+    // Chromium haelt Videos ausserhalb des sichtbaren Bereichs gern an
+    box.style.cssText = 'position:fixed;right:0;bottom:0;width:200px;height:200px;opacity:0.01;pointer-events:none;z-index:-1';
     document.body.appendChild(box);
     var vars = { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, start: info.start || 0 };
     if (/^https?:/.test(location.protocol)) vars.origin = location.protocol + '//' + location.host;
+    // Playlist: YouTube-Schleife. Einzelnes Video: eigene Schleife (loop+playlist bleibt am Ende oft haengen, Zustand -1)
     if (info.list) { vars.listType = 'playlist'; vars.list = info.list; vars.loop = 1; }
-    else { vars.loop = 1; vars.playlist = info.id; }   // Schleife fuer ein einzelnes Video
+    var lastRestart = 0;
+    function restart() {
+      if (Date.now() - lastRestart < 5000) return;   // nicht dauernd neu laden
+      lastRestart = Date.now();
+      try {
+        if (info.list) { ytPlayer.playVideoAt(0); return; }
+        if (ytPlayer.getPlayerState() === 0) { ytPlayer.seekTo(info.start || 0, true); ytPlayer.playVideo(); }
+        else ytPlayer.loadVideoById({ videoId: info.id, startSeconds: info.start || 0 });
+        setVol();
+      } catch (x) {}
+    }
     window.onYouTubeIframeAPIReady = function () {
       try {
         ytPlayer = new YT.Player('ytmusic', {
@@ -205,7 +223,7 @@
             onReady: function (e) { setVol(); try { e.target.unMute(); e.target.playVideo(); } catch (x) {} dbg('Musik (YouTube): geladen, starte … (' + Math.round(volNow() * 100) + ' %)'); },
             onStateChange: function (e) {
               if (e.data === 1 && !ok) { ok = true; setVol(); dbg('Musik (YouTube): spielt'); }
-              if (e.data === 0 && !info.list) { try { ytPlayer.seekTo(info.start || 0); ytPlayer.playVideo(); } catch (x) {} }
+              if (e.data === 0) { dbg('Musik (YouTube): Ende - von vorn'); restart(); }
             },
             onError: function (e) { fail('Fehler ' + e.data + ' (' + (YTERR[e.data] || 'unbekannt') + ')'); }
           }
@@ -224,7 +242,24 @@
     function kick() { try { if (!ok && ytPlayer && ytPlayer.playVideo) ytPlayer.playVideo(); } catch (x) {} }
     document.addEventListener('mousedown', kick);
     document.addEventListener('keydown', kick);
-    setTimeout(function () { if (!ok) fail('spielt nach 15 s nicht (Browser zu alt oder Autoplay gesperrt)'); }, 15000);
+    setTimeout(function () { if (!ok) fail('spielt nach 15 s nicht (Browser zu alt, Autoplay gesperrt oder Video auf fremden Seiten gesperrt)'); }, 15000);
+    // Waechter: pausiert/haengt die Musik, wieder anstossen; steht sie 20 s still -> Ersatz-Datei
+    setInterval(function () {
+      if (!ok || failed || !ytPlayer || !ytPlayer.getPlayerState) return;
+      var st, t;
+      try { st = ytPlayer.getPlayerState(); t = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0; } catch (x) { return; }
+      var moving = st === 1 && t !== lastT;
+      if (st === 1 && t === lastT) sameFor += 2; else sameFor = 0;
+      lastT = t;
+      if (moving) { stuckSince = 0; try { if (ytPlayer.isMuted && ytPlayer.isMuted()) ytPlayer.unMute(); } catch (x) {} return; }
+      if (!stuckSince) { stuckSince = Date.now(); dbg('Musik (YouTube): angehalten (Zustand ' + st + ' bei ' + Math.round(t) + ' s) - starte neu …'); }
+      var dur = 0;
+      try { dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0; } catch (x) {}
+      // am Ende stehen geblieben (Zustand 0/-1/5) -> Schleife neu; sonst einfach weiterspielen
+      if (st === 0 || ((st === -1 || st === 5) && (dur <= 0 || t >= dur - 2)) || Date.now() - stuckSince > 6000) restart();
+      else { try { ytPlayer.unMute(); ytPlayer.playVideo(); } catch (x) {} }
+      if (Date.now() - stuckSince > 20000) fail('bleibt nach ' + Math.round(t) + ' s stehen (Video wird auf fremden Seiten vermutlich gesperrt - anderen Upload/Link nehmen)', true);
+    }, 2000);
   }
 
   safe('musik', function () {

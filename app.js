@@ -13,13 +13,20 @@
   }
 
   // ---------- Diagnose (config.js: debug: true) - zeigt, was von Gmod und aus dem Link ankommt
-  var VERSION = '2026-12-04c', DBG = [], gmodCalls = 0;
-  function dbg(line) {
+  var VERSION = '2026-12-08b', DBG = [], gmodCalls = 0, MUSIC = '-';
+  function paintDbg() {
     if (!C.debug) return;
-    DBG.push(line); if (DBG.length > 9) DBG.shift();
     var el = $('dbg');
     if (!el) { el = document.createElement('div'); el.id = 'dbg'; document.body.appendChild(el); }
-    el.textContent = 'Ladeseite ' + VERSION + '  |  Gmod-Aufrufe: ' + gmodCalls + '\n' + DBG.join('\n');
+    el.textContent = 'Ladeseite ' + VERSION + '  |  Gmod-Aufrufe: ' + gmodCalls + '  |  Browser: ' + (navigator.userAgent.match(/Chrome\/[\d.]+|Awesomium[\/\d.]*/) || ['?'])[0]
+      + '\nMUSIK: ' + MUSIC + '\n' + DBG.join('\n');
+  }
+  function dbg(line) {
+    if (!C.debug) return;
+    if (/^Musik/.test(line)) MUSIC = line.replace(/^Musik( \(YouTube\))?: /, '') + '  (' + new Date().toLocaleTimeString() + ')';
+    if (DBG[DBG.length - 1] === line) { paintDbg(); return; }   // gleiche Meldung nicht stapeln
+    DBG.push(line); if (DBG.length > 9) DBG.shift();
+    paintDbg();
   }
   function gm(name, args) {
     gmodCalls++;
@@ -251,7 +258,15 @@
       var moving = st === 1 && t !== lastT;
       if (st === 1 && t === lastT) sameFor += 2; else sameFor = 0;
       lastT = t;
-      if (moving) { stuckSince = 0; try { if (ytPlayer.isMuted && ytPlayer.isMuted()) ytPlayer.unMute(); } catch (x) {} return; }
+      if (moving) {
+        stuckSince = 0;
+        var muted = false;
+        try { muted = ytPlayer.isMuted && ytPlayer.isMuted(); if (muted) ytPlayer.unMute(); } catch (x) {}
+        var du = 0; try { du = ytPlayer.getDuration(); } catch (x) {}
+        MUSIC = 'YouTube spielt ' + Math.round(t) + ' / ' + Math.round(du) + ' s, Lautstaerke ' + (ytPlayer.getVolume ? ytPlayer.getVolume() : '?') + (muted ? ' (war stumm)' : '');
+        paintDbg();
+        return;
+      }
       if (!stuckSince) { stuckSince = Date.now(); dbg('Musik (YouTube): angehalten (Zustand ' + st + ' bei ' + Math.round(t) + ' s) - starte neu …'); }
       var dur = 0;
       try { dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0; } catch (x) {}

@@ -21,8 +21,16 @@ window.LOADING_CONFIG = {
     'Probleme? F7 öffnet ein Ticket an das Team.',
   ],
 
-  // Hintergrundmusik (direkter Link zu einer MP3/OGG, leer = keine). Lautstaerke 0-1, wird mit der Gmod-Lautstaerke verrechnet.
-  music: { url: ['hier_ist_alles_super.ogg', 'hier_ist_alles_super.mp3'], volume: 0.35 },
+  // Hintergrundmusik. Einfach einen YouTube-Link eintragen (Video, youtu.be, Shorts oder Playlist; "&t=90" = ab Sekunde 90),
+  // oder einen direkten Link zu einer MP3/OGG. Mehrere Eintraege: YouTube zuerst, MP3/OGG als Ersatz, falls YouTube nicht laedt
+  // (z. B. alter Gmod-Browser oder Video darf nicht eingebettet werden). '' = keine Musik.
+  // Lautstaerke 0-1, wird mit der Gmod-Lautstaerke des Spielers verrechnet.
+  music: {
+    url: [
+      'https://www.youtube.com/watch?v=O-YFdzCliY8',   // <- YouTube-Link hier zwischen die Anfuehrungszeichen, z. B. 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    ],
+    volume: 0.35,
+  },
 
   // Diagnose-Kasten rechts (zeigt Link-Daten und Gmod-Meldungen). Wenn alles laeuft: false
   debug: true,

@@ -52,7 +52,12 @@
     if (isNaN(curPlayers) && !maxPlayers) return;
     txt('players', (isNaN(curPlayers) ? '?' : curPlayers) + (maxPlayers ? ' / ' + maxPlayers : ''));
   }
-  function setVol() { if (music) music.volume = Math.max(0, Math.min(1, ((C.music && C.music.volume) || 0.35) * gmodVol)); }
+  var ytPlayer = null;
+  function volNow() { return Math.max(0, Math.min(1, ((C.music && C.music.volume) || 0.35) * gmodVol)); }
+  function setVol() {
+    if (music) music.volume = volNow();
+    if (ytPlayer && ytPlayer.setVolume) { try { ytPlayer.setVolume(Math.round(volNow() * 100)); } catch (e) {} }
+  }
 
   // ---------- Gmod-Schnittstelle: zuerst anlegen, damit kein Aufruf verloren geht
   window.GameDetails = function (servername, serverurl, mapname, maxplayers, steamid, gamemode, volume) {
@@ -166,13 +171,83 @@
       '  [' + location.search.length + ' Zeichen, Team-Einträge: ' + (Q.t ? Q.t.split('~').length : 0) + ']');
 
   // ---------- Musik
-  // url darf ein Name oder eine Liste sein: ['musik.ogg', 'musik.mp3'] -> die erste, die der Browser abspielen kann
+  // url darf ein Name/Link oder eine Liste sein. YouTube-Links (Video, youtu.be, Shorts, Playlist, mit t=) laufen ueber den
+  // YouTube-Player (unsichtbar, Schleife); MP3/OGG direkt. Mehrere Eintraege: YouTube zuerst, MP3/OGG als Ersatz.
+  function ytInfo(u) {
+    u = String(u || '');
+    var m = u.match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([\w-]{11})/i);
+    var list = u.match(/[?&]list=([\w-]+)/);
+    if (!m && !list) return null;
+    var t = u.match(/[?&#](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(\d+)s?/);
+    var start = t ? (parseInt(t[1] || 0, 10) * 3600 + parseInt(t[2] || 0, 10) * 60 + parseInt(t[3] || 0, 10)) : 0;
+    return { id: m ? m[1] : null, list: list ? list[1] : null, start: start };
+  }
+  // YT-Fehlercodes -> Hinweis
+  var YTERR = { 2: 'ungueltiger Link', 5: 'Video laesst sich im Browser von Gmod nicht abspielen', 100: 'Video nicht gefunden oder privat',
+    101: 'Einbetten vom Ersteller verboten', 150: 'Einbetten vom Ersteller verboten', 153: 'YouTube verlangt eine Herkunftsangabe (Seite per https aufrufen)' };
+  function playYouTube(info, onFail) {
+    var failed = false, ok = false;
+    function fail(why) { if (failed || ok) return; failed = true; dbg('Musik (YouTube): ' + why + (onFail ? ' - nehme Ersatz-Datei' : '')); if (onFail) onFail(); }
+    var box = document.createElement('div');
+    box.id = 'ytmusic';
+    // mind. 200x200 (sonst spielt YouTube nicht), aber unsichtbar
+    box.style.cssText = 'position:fixed;left:-400px;top:0;width:200px;height:200px;opacity:0;pointer-events:none';
+    document.body.appendChild(box);
+    var vars = { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, start: info.start || 0 };
+    if (/^https?:/.test(location.protocol)) vars.origin = location.protocol + '//' + location.host;
+    if (info.list) { vars.listType = 'playlist'; vars.list = info.list; vars.loop = 1; }
+    else { vars.loop = 1; vars.playlist = info.id; }   // Schleife fuer ein einzelnes Video
+    window.onYouTubeIframeAPIReady = function () {
+      try {
+        ytPlayer = new YT.Player('ytmusic', {
+          width: 200, height: 200, videoId: info.id || undefined, playerVars: vars,
+          events: {
+            onReady: function (e) { setVol(); try { e.target.unMute(); e.target.playVideo(); } catch (x) {} dbg('Musik (YouTube): geladen, starte … (' + Math.round(volNow() * 100) + ' %)'); },
+            onStateChange: function (e) {
+              if (e.data === 1 && !ok) { ok = true; setVol(); dbg('Musik (YouTube): spielt'); }
+              if (e.data === 0 && !info.list) { try { ytPlayer.seekTo(info.start || 0); ytPlayer.playVideo(); } catch (x) {} }
+            },
+            onError: function (e) { fail('Fehler ' + e.data + ' (' + (YTERR[e.data] || 'unbekannt') + ')'); }
+          }
+        });
+      } catch (x) { fail('Player startet nicht (' + x.message + ')'); }
+    };
+    var s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = function () { fail('YouTube nicht erreichbar'); };
+    document.head.appendChild(s);
+    // Autoplay-Sperre: immer wieder anstossen; nach 15 s ohne Ton -> Ersatz (alter Gmod-Browser kann YouTube oft nicht)
+    var tries = setInterval(function () {
+      if (ok || failed) { clearInterval(tries); return; }
+      try { if (ytPlayer && ytPlayer.playVideo) ytPlayer.playVideo(); } catch (x) {}
+    }, 1500);
+    function kick() { try { if (!ok && ytPlayer && ytPlayer.playVideo) ytPlayer.playVideo(); } catch (x) {} }
+    document.addEventListener('mousedown', kick);
+    document.addEventListener('keydown', kick);
+    setTimeout(function () { if (!ok) fail('spielt nach 15 s nicht (Browser zu alt oder Autoplay gesperrt)'); }, 15000);
+  }
+
   safe('musik', function () {
     var urls = C.music && C.music.url;
     if (!urls) { dbg('Musik: keine eingetragen'); return; }
     if (typeof urls === 'string') urls = [urls];
+    var yt = null, files = [];
+    for (var i = 0; i < urls.length; i++) {
+      var inf = ytInfo(urls[i]);
+      if (inf && !yt) yt = inf; else if (!inf && urls[i]) files.push(urls[i]);
+    }
+    urls = files;
     music = $('music');
-    var idx = 0, playing = false;
+    var idx = 0, playing = false, started = false;
+    function startFiles() {
+      if (started) return;
+      started = true;
+      if (!urls.length) { dbg('Musik: keine Ersatz-Datei (MP3/OGG) eingetragen'); return; }
+      setInterval(tryPlay, 1500);
+      document.addEventListener('mousedown', tryPlay);
+      document.addEventListener('keydown', tryPlay);
+      load();
+    }
     function load() {
       if (idx >= urls.length) { dbg('Musik: keine Datei abspielbar - Name/Gross-Kleinschreibung pruefen oder OGG nehmen'); return; }
       music.src = urls[idx]; setVol();
@@ -187,12 +262,10 @@
       } catch (e) { dbg('Musik: ' + e.message); }
     }
     music.addEventListener('playing', function () { playing = true; dbg('Musik: spielt (' + urls[idx] + ', ' + Math.round(music.volume * 100) + ' %)'); });
-    music.addEventListener('error', function () { dbg('Musik: Fehler bei ' + urls[idx] + ' (Datei fehlt oder Format nicht unterstuetzt)'); idx++; load(); });
-    // Autoplay-Sperre: immer wieder versuchen, ausserdem beim ersten Klick/Tastendruck
-    setInterval(tryPlay, 1500);
-    document.addEventListener('mousedown', tryPlay);
-    document.addEventListener('keydown', tryPlay);
-    load();
+    music.addEventListener('error', function () { if (!started) return; dbg('Musik: Fehler bei ' + urls[idx] + ' (Datei fehlt oder Format nicht unterstuetzt)'); idx++; load(); });
+    // YouTube zuerst (MP3/OGG nur als Ersatz), sonst direkt die Dateien; Autoplay-Sperre: wiederholt versuchen
+    if (yt) { dbg('Musik: YouTube ' + (yt.list ? 'Playlist ' + yt.list : yt.id) + (yt.start ? ' ab ' + yt.start + ' s' : '')); playYouTube(yt, startFiles); }
+    else startFiles();
   });
 
   // ---------- Vorschau im Browser (?demo=1): spielt einen Ladevorgang durch

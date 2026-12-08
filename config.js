@@ -27,7 +27,7 @@ window.LOADING_CONFIG = {
   // Lautstaerke 0-1, wird mit der Gmod-Lautstaerke des Spielers verrechnet.
   music: {
     url: [
-      'https://www.youtube.com/watch?v=O-YFdzCliY8',   // <- YouTube-Link hier zwischen die Anfuehrungszeichen, z. B. 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+      'http://45.146.253.232/assets/loading/hier_ist_alles_super.mp3',   // <- YouTube-Link hier zwischen die Anfuehrungszeichen, z. B. 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
     ],
     volume: 0.35,
   },

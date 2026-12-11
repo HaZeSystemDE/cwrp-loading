@@ -27,7 +27,7 @@ window.LOADING_CONFIG = {
   // Lautstaerke 0-1, wird mit der Gmod-Lautstaerke des Spielers verrechnet.
   music: {
     url: [
-      'musik.mp3'
+      'musik2.mp3'
     ],
     volume: 1.0,
   },

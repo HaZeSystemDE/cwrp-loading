@@ -30,7 +30,7 @@ window.LOADING_CONFIG = {
       'http://45.146.253.232/assets/loading/hier_ist_alles_super.mp3',   // <- YouTube-Link hier zwischen die Anfuehrungszeichen, z. B. 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
       'musik.mp3'
     ],
-    volume: 0.35,
+    volume: 1.0,
   },
 
   // Diagnose-Kasten rechts (zeigt Link-Daten und Gmod-Meldungen). Wenn alles laeuft: false
